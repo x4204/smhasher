@@ -65,6 +65,45 @@ sumhash32(const void *key, int len, uint32_t seed, void *out)
   *(uint32_t *) out = h;
 }
 
+void xorshift_hash(const void *_key, int len, uint32_t seed, void *out)
+{
+  uint8_t* key = (uint8_t *)_key;
+  uint32_t* k32 = (uint32_t*)key;
+  int rem32 = len % 4;
+  int len32 = len / 4;
+
+  uint32_t hash = 0x69696969;
+  for (int i = 0; i < len32; i += 1) {
+    hash ^= k32[i];
+    hash ^= hash << 13;
+    hash ^= hash >> 17;
+    hash ^= hash << 5;
+  }
+
+  switch (rem32) {
+    case 1:
+      hash ^= (key[len - 1] << 24) | 0x00696969;
+      hash ^= hash << 13;
+      hash ^= hash >> 17;
+      hash ^= hash << 5;
+      break;
+    case 2:
+      hash ^= (key[len - 2] << 24) | (key[len - 1] << 16) | 0x00006969;
+      hash ^= hash << 13;
+      hash ^= hash >> 17;
+      hash ^= hash << 5;
+      break;
+    case 3:
+      hash ^= (key[len - 3] << 24) | (key[len - 2] << 16) | (key[len - 1] << 8) | 0x00000069;
+      hash ^= hash << 13;
+      hash ^= hash >> 17;
+      hash ^= hash << 5;
+      break;
+  }
+
+  *(uint32_t*)out = hash;
+}
+
 // objsize: 0x50d-0x500: 13
 void
 DoNothingHash(const void *, int, uint32_t, void *)
